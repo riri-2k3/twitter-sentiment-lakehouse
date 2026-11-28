@@ -1,4 +1,4 @@
-.PHONY: install data hdfs-up hdfs-down hdfs-ingest run run-hdfs test lint publish clean
+.PHONY: run-ui install data hdfs-up hdfs-down hdfs-ingest run run-hdfs test lint publish clean
 
 PY ?= python3
 DAYS ?= 3
@@ -21,6 +21,9 @@ hdfs-ingest:        ## copy data/raw/tweets into HDFS /landing/twitter/raw
 
 run:                ## run bronze->silver->gold locally from local disk
 	$(PY) jobs/run_pipeline.py --stage all
+
+run-ui:             ## same as run, but keeps the Spark UI (localhost:4040) open until you press Enter
+	$(PY) jobs/run_pipeline.py --stage all --pause
 
 run-hdfs:           ## run the pipeline reading raw logs from HDFS
 	$(PY) jobs/run_pipeline.py --stage all --raw hdfs://localhost:8020/landing/twitter/raw
