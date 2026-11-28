@@ -1,0 +1,55 @@
+# Databricks Asset Bundle: deploys the notebooks as ONE scheduled multi-task job.
+#   databricks bundle validate
+#   databricks bundle deploy -t dev
+#   databricks bundle run twitter_pipeline -t dev
+bundle:
+  name: twitter-sentiment-lakehouse
+
+variables:
+  catalog:
+    default: workspace
+  schema:
+    default: twitter
+  gcp_project:
+    description: GCP project that hosts the BigQuery dataset
+    default: ""
+
+resources:
+  jobs:
+    twitter_pipeline:
+      name: twitter-sentiment-pipeline
+      schedule:                       # daily 07:00 IST; starts PAUSED so it doesn't burn quota
+        quartz_cron_expression: "0 0 7 * * ?"
+        timezone_id: Asia/Kolkata
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure: []                # add your email here
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ./databricks/notebooks/01_bronze_ingest.py
+            base_parameters: { catalog: "${var.catalog}", schema: "${var.schema}" }
+        - task_key: silver
+          depends_on: [{ task_key: bronze }]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/02_silver_transform.py
+            base_parameters: { catalog: "${var.catalog}", schema: "${var.schema}" }
+        - task_key: gold
+          depends_on: [{ task_key: silver }]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03_gold_aggregates.py
+            base_parameters: { catalog: "${var.catalog}", schema: "${var.schema}" }
+        - task_key: publish_bigquery
+          depends_on: [{ task_key: gold }]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/04_publish_bigquery.py
+            base_parameters:
+              catalog: "${var.catalog}"
+              schema: "${var.schema}"
+              gcp_project: "${var.gcp_project}"
+
+targets:
+  dev:
+    mode: development
+    default: true
