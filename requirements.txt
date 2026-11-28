@@ -1,0 +1,5 @@
+pyspark>=3.5,<4.1
+pandas>=2.0
+pyarrow>=14
+vaderSentiment==3.3.2
+google-cloud-bigquery>=3.20
