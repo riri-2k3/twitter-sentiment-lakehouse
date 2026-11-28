@@ -47,6 +47,8 @@ def main() -> None:
     p.add_argument("--lake", default=None, help="output lake folder (default data/lake)")
     p.add_argument("--bq-project", default=os.getenv("GCP_PROJECT"))
     p.add_argument("--bq-dataset", default="twitter_analytics")
+    p.add_argument("--pause", action="store_true",
+                   help="keep Spark alive at the end so you can explore the Spark UI at http://localhost:4040")
     a = p.parse_args()
 
     cfg = PipelineConfig.local(a.raw, a.lake)
@@ -65,6 +67,8 @@ def main() -> None:
         from twitter_pipeline.bigquery_loader import BigQueryTarget, publish_gold
         frames = {n: io.read(spark, cfg, "gold", n) for n in GOLD_TABLES}
         publish_gold(frames, BigQueryTarget(project=a.bq_project, dataset=a.bq_dataset))
+    if a.pause:
+        input(f"\nSpark UI is live at {spark.sparkContext.uiWebUrl} - press Enter to stop Spark... ")
     spark.stop()
 
 
