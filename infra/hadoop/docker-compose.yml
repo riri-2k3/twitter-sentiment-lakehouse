@@ -1,0 +1,45 @@
+# Single-node Hadoop (HDFS + YARN) for local development — our "on-prem" storage layer.
+# Based on the official apache/hadoop image pattern: config is injected via env vars
+# in ./config (FILE.XML_property=value  ->  <property> in that XML file).
+#
+#   make hdfs-up          # start
+#   open http://localhost:9870   # NameNode UI: browse files, see blocks & datanodes
+#   make hdfs-down        # stop
+services:
+  namenode:
+    image: apache/hadoop:3.4.1
+    hostname: namenode
+    container_name: namenode
+    command: ["hdfs", "namenode"]
+    ports:
+      - "9870:9870"   # NameNode web UI
+      - "8020:8020"   # NameNode RPC (hdfs://localhost:8020)
+    env_file: ./config
+    environment:
+      ENSURE_NAMENODE_DIR: "/tmp/hadoop-root/dfs/name"
+    volumes:
+      - ../../data:/data            # lets `hdfs dfs -put /data/...` see generated files
+
+  datanode:
+    image: apache/hadoop:3.4.1
+    hostname: datanode
+    container_name: datanode
+    command: ["hdfs", "datanode"]
+    ports:
+      - "9864:9864"   # DataNode web UI
+      - "9866:9866"   # DataNode data transfer (needed by clients outside Docker)
+    env_file: ./config
+    depends_on: [namenode]
+
+  resourcemanager:
+    image: apache/hadoop:3.4.1
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    ports:
+      - "8088:8088"   # YARN UI
+    env_file: ./config
+
+  nodemanager:
+    image: apache/hadoop:3.4.1
+    command: ["yarn", "nodemanager"]
+    env_file: ./config
