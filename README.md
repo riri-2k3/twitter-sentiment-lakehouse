@@ -92,6 +92,7 @@ python -m venv .venv && source .venv/bin/activate
 make install          # needs Java 17+
 make data             # 3 days of synthetic logs -> data/raw/tweets
 make run              # bronze -> silver -> gold in data/lake/
+make run-ui           # same, but keeps the Spark UI open at http://localhost:4040 until you press Enter
 make test
 ```
 
